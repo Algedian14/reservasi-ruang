@@ -1,0 +1,129 @@
+<%- include('../partials/header') %>
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/bookings">Reservasi</a>
+  <span aria-hidden="true">/</span>
+  <span><%= booking ? 'Ubah #' + booking.id : 'Ajukan baru' %></span>
+</nav>
+
+<div class="page-head">
+  <div>
+    <h1><%= title %></h1>
+    <p class="subtitle">
+      <%= booking ? 'Perbarui detail pengajuan yang masih berstatus menunggu.' : 'Isi form di bawah. Sistem akan memeriksa bentrok jadwal secara otomatis.' %>
+    </p>
+  </div>
+</div>
+
+<% if (message && !alternatives.length && !conflicts.length) { %>
+  <div class="flash err" role="alert">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    <span><%= message %></span>
+  </div>
+<% } %>
+
+<% if (conflicts.length) { %>
+  <section class="card warn" role="alert">
+    <h2>Jadwal bentrok</h2>
+    <p>Ruang yang dipilih sudah memiliki reservasi <strong>disetujui</strong> pada waktu tersebut:</p>
+    <ul class="info-list">
+      <% conflicts.forEach(c => { %>
+        <li><strong><%= formatDate(c.date) %></strong>, pukul <%= c.start_time %> – <%= c.end_time %></li>
+      <% }) %>
+    </ul>
+
+    <% if (alternatives.length) { %>
+      <h3>Saran ruang lain yang kosong &amp; cukup kapasitas</h3>
+      <div class="alt-grid">
+        <% alternatives.forEach(a => { %>
+          <div class="alt-card">
+            <strong><%= a.name %></strong>
+            <span class="alt-meta"><%= a.location %> · kapasitas <%= a.capacity %> orang</span>
+            <% const facs = splitFacilities(a.facilities); %>
+            <% if (facs.length) { %>
+              <div class="chips">
+                <% facs.forEach(f => { %><span class="chip"><%= f %></span><% }) %>
+              </div>
+            <% } %>
+            <% if (!booking) { %>
+              <a class="btn btn-sm" href="/bookings/new?<%= new URLSearchParams({ room_id: a.id, date: values.date, start_time: values.start_time, end_time: values.end_time, attendees: values.attendees, purpose: values.purpose }).toString() %>">Pilih ruang ini</a>
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+      <% if (booking) { %>
+        <p class="small muted">Pilih salah satu ruang di atas melalui dropdown <strong>Ruang</strong> pada formulir.</p>
+      <% } %>
+    <% } else { %>
+      <p>Tidak ada ruang lain yang kosong dengan kapasitas cukup pada waktu tersebut. Coba ubah tanggal atau jam.</p>
+    <% } %>
+  </section>
+<% } %>
+
+<div class="split-layout">
+  <form method="post" action="<%= action %>" class="card">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <label class="field">Ruang
+      <select name="room_id" required>
+        <option value="">-- Pilih ruang --</option>
+        <% rooms.forEach(r => { %>
+          <option value="<%= r.id %>" <%= String(values.room_id) === String(r.id) ? 'selected' : '' %>>
+            <%= r.name %> · <%= r.location %> (kapasitas <%= r.capacity %> orang)
+          </option>
+        <% }) %>
+      </select>
+      <% if (errors.room_id) { %><span class="err"><%= errors.room_id %></span><% } %>
+    </label>
+
+    <div class="form-grid-2">
+      <label class="field">Tanggal
+        <input type="date" name="date" value="<%= values.date %>" min="<%= today %>" max="<%= maxDate %>" required>
+        <span class="field-hint">Maksimal <%= rules.MAX_ADVANCE_DAYS %> hari ke depan.</span>
+        <% if (errors.date) { %><span class="err"><%= errors.date %></span><% } %>
+      </label>
+
+      <label class="field">Jumlah peserta
+        <input type="number" name="attendees" value="<%= values.attendees %>" min="1" placeholder="Contoh: 8" required>
+        <span class="field-hint">Tidak melebihi kapasitas ruang.</span>
+        <% if (errors.attendees) { %><span class="err"><%= errors.attendees %></span><% } %>
+      </label>
+    </div>
+
+    <div class="form-grid-2">
+      <label class="field">Jam mulai
+        <input type="time" name="start_time" value="<%= values.start_time %>" min="<%= rules.OPEN_TIME %>" max="<%= rules.CLOSE_TIME %>" required>
+        <% if (errors.start_time) { %><span class="err"><%= errors.start_time %></span><% } %>
+      </label>
+
+      <label class="field">Jam selesai
+        <input type="time" name="end_time" value="<%= values.end_time %>" min="<%= rules.OPEN_TIME %>" max="<%= rules.CLOSE_TIME %>" required>
+        <% if (errors.end_time) { %><span class="err"><%= errors.end_time %></span><% } %>
+      </label>
+    </div>
+
+    <label class="field">Keperluan
+      <textarea name="purpose" rows="3" required minlength="<%= rules.MIN_PURPOSE %>" maxlength="<%= rules.MAX_PURPOSE %>" placeholder="Jelaskan singkat kegiatan Anda (contoh: Diskusi kelompok tugas akhir PBKK)"><%= values.purpose %></textarea>
+      <span class="field-hint"><%= rules.MIN_PURPOSE %>–<%= rules.MAX_PURPOSE %> karakter.</span>
+      <% if (errors.purpose) { %><span class="err"><%= errors.purpose %></span><% } %>
+    </label>
+
+    <div class="form-actions">
+      <button type="submit"><%= booking ? 'Simpan perubahan' : 'Kirim pengajuan' %></button>
+      <a class="btn btn-ghost" href="<%= booking ? '/bookings/' + booking.id : '/bookings' %>">Batal</a>
+    </div>
+  </form>
+
+  <aside class="card soft">
+    <h2>Aturan singkat reservasi</h2>
+    <ul class="info-list">
+      <li><strong>Jam operasional:</strong> <%= rules.OPEN_TIME %> – <%= rules.CLOSE_TIME %>.</li>
+      <li><strong>Durasi:</strong> minimal <%= rules.MIN_MINUTES %> menit, maksimal <%= rules.MAX_MINUTES / 60 %> jam.</li>
+      <li><strong>Jadwal berurutan:</strong> selesai 12:00 dan mulai 12:00 tidak dianggap bentrok.</li>
+      <li><strong>Status menunggu:</strong> belum menutup jadwal hingga disetujui pengelola.</li>
+      <li><strong>Butuh cek jadwal?</strong> Buka daftar <a href="/rooms">Ruang</a> untuk melihat slot kosong per jam.</li>
+    </ul>
+  </aside>
+</div>
+<%- include('../partials/footer') %>

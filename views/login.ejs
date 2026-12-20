@@ -1,0 +1,79 @@
+<%- include('partials/header') %>
+<div class="auth-shell">
+  <section class="auth-hero">
+    <div>
+      <span class="hero-kicker">Layanan Digital Kampus</span>
+      <h1>Reservasi ruang kampus jadi lebih cepat &amp; transparan.</h1>
+      <p class="lead">Ajukan peminjaman ruang diskusi, kelas, atau laboratorium secara online lengkap dengan pengecekan bentrok otomatis dan persetujuan pengelola.</p>
+
+      <ol class="hero-steps">
+        <li>
+          <span class="step-num">1</span>
+          <div>
+            <strong>Pilih Ruang &amp; Cek Jadwal</strong>
+            <span>Lihat slot waktu kosong secara visual sebelum mengajukan.</span>
+          </div>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <div>
+            <strong>Cek Bentrok &amp; Saran Alternatif</strong>
+            <span>Jika jadwal terisi, sistem otomatis menawarkan hingga 3 ruang kosong lainnya.</span>
+          </div>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <div>
+            <strong>Pantau Status &amp; Riwayat Audit</strong>
+            <span>Setiap perubahan status dan catatan pengelola tercatat rapi.</span>
+          </div>
+        </li>
+      </ol>
+    </div>
+
+    <div class="hero-stats">
+      <div>
+        <strong><%= typeof roomCount !== 'undefined' ? roomCount : '-' %> Ruang</strong>
+        <span>Aktif dan siap dipesan</span>
+      </div>
+      <div>
+        <strong><%= typeof rules !== 'undefined' ? rules.OPEN_TIME + '–' + rules.CLOSE_TIME : '07:00–21:00' %></strong>
+        <span>Jam operasional</span>
+      </div>
+      <div>
+        <strong>Maks. <%= typeof rules !== 'undefined' ? rules.MAX_MINUTES / 60 : 4 %> Jam</strong>
+        <span>Per sekali pengajuan</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="auth-card">
+    <h2>Masuk ke akun</h2>
+    <p class="auth-sub">Gunakan email dan kata sandi yang terdaftar.</p>
+
+    <% if (error) { %>
+      <div class="flash err" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span><%= error %></span>
+      </div>
+    <% } %>
+
+    <form method="post" action="/login">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="field">Email
+        <input type="email" name="email" value="<%= values.email || '' %>" placeholder="nama@example.test" required autocomplete="username">
+      </label>
+      <label class="field">Kata sandi
+        <input type="password" name="password" placeholder="Masukkan kata sandi" required autocomplete="current-password">
+      </label>
+      <button type="submit" class="btn-block">Masuk</button>
+    </form>
+
+    <div class="auth-footer">
+      Belum punya akun mahasiswa? <a href="/register">Daftar sekarang</a>
+    </div>
+  </section>
+</div>
+<%- include('partials/footer') %>

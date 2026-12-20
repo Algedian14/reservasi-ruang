@@ -1,0 +1,41 @@
+erDiagram
+    USERS ||--o{ BOOKINGS : "mengajukan"
+    ROOMS ||--o{ BOOKINGS : "dipesan"
+    BOOKINGS ||--o{ BOOKING_LOGS : "dicatat"
+    USERS ||--o{ BOOKING_LOGS : "melakukan"
+
+    USERS {
+        int id PK
+        text name
+        text email UK
+        text password_hash
+        text role "mahasiswa | pengelola"
+    }
+    ROOMS {
+        int id PK
+        text name UK
+        text location
+        int capacity
+        text facilities
+        int active
+    }
+    BOOKINGS {
+        int id PK
+        int user_id FK
+        int room_id FK
+        text date
+        text start_time
+        text end_time
+        int attendees
+        text purpose
+        text status "pending | approved | rejected | cancelled"
+        text decision_note
+    }
+    BOOKING_LOGS {
+        int id PK
+        int booking_id FK
+        int actor_id FK
+        text action
+        text note
+        text created_at
+    }

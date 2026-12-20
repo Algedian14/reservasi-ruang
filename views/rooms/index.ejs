@@ -1,0 +1,110 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div>
+    <h1>Daftar ruang</h1>
+    <p class="subtitle">
+      <% if (user.role === 'pengelola') { %>
+        Kelola data ruang kampus, kapasitas, fasilitas, dan status aktif.
+      <% } else { %>
+        Pilih ruang untuk melihat jadwal kosong hari ini atau langsung ajukan reservasi.
+      <% } %>
+    </p>
+  </div>
+  <% if (user.role === 'pengelola') { %>
+    <a class="btn" href="/rooms/new">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+      <span>Tambah ruang</span>
+    </a>
+  <% } %>
+</div>
+
+<% if (!rooms.length) { %>
+  <section class="empty-state">
+    <div class="empty-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/>
+      </svg>
+    </div>
+    <h2>Belum ada ruang tersedia</h2>
+    <p>
+      <%= user.role === 'pengelola' ? 'Tambahkan ruang pertama agar mahasiswa dapat mulai mengajukan reservasi.' : 'Saat ini belum ada ruang aktif yang dapat dipesan.' %>
+    </p>
+    <% if (user.role === 'pengelola') { %>
+      <a class="btn" href="/rooms/new">Tambah ruang pertama</a>
+    <% } %>
+  </section>
+<% } else { %>
+  <div class="rooms-grid">
+    <% rooms.forEach(r => {
+      const facs = splitFacilities(r.facilities);
+      const countToday = (typeof todayCounts !== 'undefined' && todayCounts[r.id]) || 0;
+    %>
+      <article class="room-card <%= r.active ? '' : 'is-inactive' %>">
+        <div class="room-card-head">
+          <h2><a href="/rooms/<%= r.id %>"><%= r.name %></a></h2>
+          <% if (r.active) { %>
+            <span class="badge active">Aktif</span>
+          <% } else { %>
+            <span class="badge inactive">Nonaktif</span>
+          <% } %>
+        </div>
+
+        <div class="room-meta">
+          <div class="room-meta-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+            </svg>
+            <span><%= r.location %></span>
+          </div>
+          <div class="room-meta-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span>Kapasitas <strong><%= r.capacity %> orang</strong></span>
+          </div>
+          <div class="room-meta-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span>
+              <% if (!r.active) { %>
+                Tidak menerima pengajuan baru
+              <% } else if (countToday > 0) { %>
+                <strong><%= countToday %> jadwal</strong> terisi hari ini
+              <% } else { %>
+                Kosong hari ini (<%= rules.OPEN_TIME %>–<%= rules.CLOSE_TIME %>)
+              <% } %>
+            </span>
+          </div>
+        </div>
+
+        <% if (facs.length) { %>
+          <div class="chips" aria-label="Fasilitas">
+            <% facs.forEach(f => { %><span class="chip"><%= f %></span><% }) %>
+          </div>
+        <% } else { %>
+          <span class="small muted">Tanpa fasilitas khusus</span>
+        <% } %>
+
+        <div class="room-card-foot">
+          <a class="btn btn-ghost btn-sm" href="/rooms/<%= r.id %>">Lihat jadwal</a>
+          <div class="room-card-actions">
+            <% if (user.role === 'mahasiswa' && r.active) { %>
+              <a class="btn btn-sm" href="/bookings/new?room_id=<%= r.id %>&amp;date=<%= today %>">Ajukan</a>
+            <% } else if (user.role === 'pengelola') { %>
+              <a class="btn btn-ghost btn-sm" href="/rooms/<%= r.id %>/edit">Ubah</a>
+              <form method="post" action="/rooms/<%= r.id %>/delete" class="inline">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button class="danger-outline btn-sm" type="submit">Hapus</button>
+              </form>
+            <% } %>
+          </div>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+<% } %>
+<%- include('../partials/footer') %>

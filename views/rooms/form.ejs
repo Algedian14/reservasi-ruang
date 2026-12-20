@@ -1,0 +1,60 @@
+<%- include('../partials/header') %>
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/rooms">Ruang</a>
+  <span aria-hidden="true">/</span>
+  <span><%= room ? 'Ubah ruang' : 'Tambah ruang' %></span>
+</nav>
+
+<div class="page-head">
+  <div>
+    <h1><%= title %></h1>
+    <p class="subtitle">Lengkapi informasi ruang agar mahasiswa mudah memilih sesuai kebutuhan.</p>
+  </div>
+</div>
+
+<div class="split-layout">
+  <form method="post" action="<%= action %>" class="card">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <label class="field">Nama ruang
+      <input type="text" name="name" value="<%= values.name %>" placeholder="Contoh: Ruang Diskusi 3" required maxlength="60">
+      <% if (errors.name) { %><span class="err"><%= errors.name %></span><% } %>
+    </label>
+
+    <label class="field">Lokasi
+      <input type="text" name="location" value="<%= values.location %>" placeholder="Contoh: Gedung Informatika Lt. 2" required maxlength="80">
+      <% if (errors.location) { %><span class="err"><%= errors.location %></span><% } %>
+    </label>
+
+    <label class="field">Kapasitas (orang)
+      <input type="number" name="capacity" value="<%= values.capacity %>" placeholder="Contoh: 20" required min="1" max="500">
+      <% if (errors.capacity) { %><span class="err"><%= errors.capacity %></span><% } %>
+    </label>
+
+    <label class="field">Fasilitas
+      <input type="text" name="facilities" value="<%= values.facilities %>" placeholder="Contoh: Proyektor, AC, Papan tulis" maxlength="200">
+      <span class="field-hint">Pisahkan setiap fasilitas dengan koma agar tampil sebagai label.</span>
+      <% if (errors.facilities) { %><span class="err"><%= errors.facilities %></span><% } %>
+    </label>
+
+    <label class="check">
+      <input type="checkbox" name="active" value="1" <%= Number(values.active) ? 'checked' : '' %>>
+      <span>Aktif (dapat dipilih dan dipesan oleh mahasiswa)</span>
+    </label>
+
+    <div class="form-actions">
+      <button type="submit">Simpan ruang</button>
+      <a class="btn btn-ghost" href="/rooms">Batal</a>
+    </div>
+  </form>
+
+  <aside class="card soft">
+    <h2>Catatan pengelolaan</h2>
+    <ul class="info-list">
+      <li>Nama ruang bersifat unik (tidak membedakan huruf besar/kecil).</li>
+      <li>Jika ruang sudah memiliki riwayat reservasi, menekan <strong>Hapus</strong> akan menonaktifkan ruang tanpa menghapus riwayat lama.</li>
+      <li>Ruang nonaktif otomatis disembunyikan dari daftar pilihan mahasiswa.</li>
+    </ul>
+  </aside>
+</div>
+<%- include('../partials/footer') %>

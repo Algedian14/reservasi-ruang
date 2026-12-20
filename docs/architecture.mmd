@@ -1,0 +1,11 @@
+flowchart LR
+    B[Peramban] -->|HTTP form| MW
+    subgraph EXP[Express]
+        MW[Middleware: sesi, CSRF, auth, peran] --> R[routes.js]
+        R --> C[Controller]
+        C --> S[Service: validasi, bentrok, alternatif, keputusan]
+        S --> M[Model: SQL]
+        C --> V[View EJS]
+    end
+    M --> DB[(SQLite)]
+    V -->|HTML| B

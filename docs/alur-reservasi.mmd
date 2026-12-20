@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> pending: Mahasiswa mengajukan (lolos validasi dan tidak bentrok)
+    pending --> approved: Pengelola setujui (cek ulang bentrok)
+    pending --> rejected: Pengelola tolak (alasan wajib)
+    pending --> cancelled: Mahasiswa batalkan
+    approved --> cancelled: Mahasiswa batalkan
+    rejected --> [*]
+    cancelled --> [*]
+    approved --> [*]

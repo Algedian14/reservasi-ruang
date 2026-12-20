@@ -1,0 +1,148 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div>
+    <h1><%= user.role === 'pengelola' ? 'Semua reservasi' : 'Reservasi saya' %></h1>
+    <p class="subtitle">
+      <% if (user.role === 'pengelola') { %>
+        Tinjau pengajuan masuk, cek potensi bentrok, lalu setujui atau tolak dengan alasan.
+      <% } else { %>
+        Pantau status pengajuan ruang Anda atau ubah/batalkan pengajuan yang masih menunggu.
+      <% } %>
+    </p>
+  </div>
+  <% if (user.role === 'mahasiswa') { %>
+    <a class="btn" href="/bookings/new">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+      <span>Ajukan reservasi</span>
+    </a>
+  <% } else { %>
+    <a class="btn btn-ghost" href="/rooms">Kelola ruang</a>
+  <% } %>
+</div>
+
+<% const queryBase = (st) => {
+  const p = new URLSearchParams();
+  if (st) p.set('status', st);
+  if (roomFilter) p.set('room_id', roomFilter);
+  if (q) p.set('q', q);
+  const s = p.toString();
+  return s ? '/bookings?' + s : '/bookings';
+}; %>
+
+<section class="stats-grid" aria-label="Ringkasan status reservasi">
+  <a class="stat-card <%= filter === '' ? 'active' : '' %>" href="<%= queryBase('') %>">
+    <span class="stat-label">Semua</span>
+    <span class="stat-value"><%= counts.all %></span>
+  </a>
+  <a class="stat-card pending <%= filter === 'pending' ? 'active' : '' %>" href="<%= queryBase('pending') %>">
+    <span class="stat-label">Menunggu</span>
+    <span class="stat-value"><%= counts.pending %></span>
+  </a>
+  <a class="stat-card approved <%= filter === 'approved' ? 'active' : '' %>" href="<%= queryBase('approved') %>">
+    <span class="stat-label">Disetujui</span>
+    <span class="stat-value"><%= counts.approved %></span>
+  </a>
+  <a class="stat-card rejected <%= filter === 'rejected' ? 'active' : '' %>" href="<%= queryBase('rejected') %>">
+    <span class="stat-label">Ditolak</span>
+    <span class="stat-value"><%= counts.rejected %></span>
+  </a>
+  <a class="stat-card cancelled <%= filter === 'cancelled' ? 'active' : '' %>" href="<%= queryBase('cancelled') %>">
+    <span class="stat-label">Dibatalkan</span>
+    <span class="stat-value"><%= counts.cancelled %></span>
+  </a>
+</section>
+
+<form method="get" action="/bookings" class="filter-bar">
+  <% if (filter) { %><input type="hidden" name="status" value="<%= filter %>"><% } %>
+  <label class="grow">Cari
+    <input type="search" name="q" value="<%= q %>" placeholder="Cari keperluan, nama ruang, atau pemohon...">
+  </label>
+  <label>Ruang
+    <select name="room_id">
+      <option value="">Semua ruang</option>
+      <% rooms.forEach(r => { %>
+        <option value="<%= r.id %>" <%= roomFilter === String(r.id) ? 'selected' : '' %>><%= r.name %></option>
+      <% }) %>
+    </select>
+  </label>
+  <button type="submit">Terapkan</button>
+  <% if (filter || roomFilter || q) { %>
+    <a class="btn btn-ghost" href="/bookings">Reset</a>
+  <% } %>
+</form>
+
+<% if (!bookings.length) { %>
+  <section class="empty-state">
+    <div class="empty-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+      </svg>
+    </div>
+    <% if (filter || roomFilter || q) { %>
+      <h2>Tidak ada reservasi yang cocok</h2>
+      <p>Coba ubah kata kunci pencarian atau reset filter status dan ruang.</p>
+      <a class="btn btn-ghost" href="/bookings">Tampilkan semua reservasi</a>
+    <% } else if (user.role === 'mahasiswa') { %>
+      <h2>Belum ada pengajuan reservasi</h2>
+      <p>Lihat ketersediaan jadwal ruang terlebih dahulu, lalu ajukan peminjaman sesuai kebutuhan Anda.</p>
+      <div class="quick-dates">
+        <a class="btn" href="/bookings/new">Ajukan reservasi pertama</a>
+        <a class="btn btn-ghost" href="/rooms">Lihat daftar ruang</a>
+      </div>
+    <% } else { %>
+      <h2>Belum ada pengajuan masuk</h2>
+      <p>Pengajuan reservasi dari mahasiswa akan muncul di halaman ini untuk ditinjau.</p>
+    <% } %>
+  </section>
+<% } else { %>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ruang</th>
+          <th>Jadwal</th>
+          <th>Keperluan</th>
+          <% if (user.role === 'pengelola') { %><th>Pemohon</th><% } %>
+          <th>Status</th>
+          <th class="text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% bookings.forEach(b => { %>
+          <tr>
+            <td>
+              <span class="cell-primary"><%= b.room_name %></span>
+              <span class="cell-sub">#<%= b.id %> · <%= b.attendees %> peserta</span>
+            </td>
+            <td>
+              <span class="cell-primary"><%= formatDate(b.date) %></span>
+              <span class="cell-sub"><%= b.start_time %> – <%= b.end_time %></span>
+            </td>
+            <td>
+              <div class="cell-purpose" title="<%= b.purpose %>"><%= b.purpose %></div>
+            </td>
+            <% if (user.role === 'pengelola') { %>
+              <td>
+                <span class="cell-primary"><%= b.user_name %></span>
+                <span class="cell-sub"><%= b.user_email %></span>
+              </td>
+            <% } %>
+            <td><span class="badge <%= b.status %>"><%= statusLabel(b.status) %></span></td>
+            <td class="text-right">
+              <div class="row-actions">
+                <% if (user.role === 'pengelola' && b.status === 'pending') { %>
+                  <a class="btn btn-sm" href="/bookings/<%= b.id %>">Tinjau</a>
+                <% } else { %>
+                  <a class="btn btn-ghost btn-sm" href="/bookings/<%= b.id %>">Detail</a>
+                <% } %>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('../partials/footer') %>

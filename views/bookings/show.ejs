@@ -1,0 +1,156 @@
+<%- include('../partials/header') %>
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/bookings">Reservasi</a>
+  <span aria-hidden="true">/</span>
+  <span>#<%= booking.id %></span>
+</nav>
+
+<div class="page-head">
+  <div>
+    <h1>Reservasi #<%= booking.id %></h1>
+    <p class="subtitle"><%= booking.room_name %> · <%= formatDate(booking.date) %>, <%= booking.start_time %> – <%= booking.end_time %></p>
+  </div>
+  <span class="badge <%= booking.status %>"><%= statusLabel(booking.status) %></span>
+</div>
+
+<ol class="stepper" aria-label="Tahap reservasi">
+  <li class="done">
+    <span class="step-dot">1</span>
+    <div>
+      Diajukan
+      <span class="step-desc">Form tersimpan</span>
+    </div>
+  </li>
+  <li class="<%= booking.status === 'pending' ? 'current' : 'done' %>">
+    <span class="step-dot">2</span>
+    <div>
+      Menunggu Tinjauan
+      <span class="step-desc"><%= booking.status === 'pending' ? 'Menunggu pengelola' : 'Sudah diproses' %></span>
+    </div>
+  </li>
+  <li class="<%= booking.status === 'approved' ? 'done' : (['rejected', 'cancelled'].includes(booking.status) ? 'fail' : '') %>">
+    <span class="step-dot"><%= booking.status === 'approved' ? '✓' : (['rejected', 'cancelled'].includes(booking.status) ? '!' : '3') %></span>
+    <div>
+      <%= booking.status === 'pending' ? 'Keputusan Akhir' : statusLabel(booking.status) %>
+      <span class="step-desc">
+        <% if (booking.status === 'approved') { %>Jadwal sudah terkunci
+        <% } else if (booking.status === 'rejected') { %>Ditolak oleh pengelola
+        <% } else if (booking.status === 'cancelled') { %>Dibatalkan pemohon
+        <% } else { %>Disetujui atau ditolak<% } %>
+      </span>
+    </div>
+  </li>
+</ol>
+
+<% if (decisionError) { %>
+  <div class="flash err" role="alert">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    <span><%= decisionError %></span>
+  </div>
+<% } %>
+
+<div class="split-layout">
+  <div>
+    <section class="card">
+      <div class="card-title-row">
+        <h2>Detail pengajuan</h2>
+        <a class="btn btn-ghost btn-sm" href="/rooms/<%= booking.room_id %>?date=<%= booking.date %>">Lihat jadwal ruang</a>
+      </div>
+
+      <dl class="details">
+        <dt>Ruang</dt>
+        <dd><strong><%= booking.room_name %></strong> <span class="muted">· <%= booking.room_location %> (kapasitas <%= booking.room_capacity %>)</span></dd>
+
+        <dt>Tanggal</dt>
+        <dd><%= formatDate(booking.date) %></dd>
+
+        <dt>Waktu</dt>
+        <dd><%= booking.start_time %> – <%= booking.end_time %></dd>
+
+        <dt>Jumlah peserta</dt>
+        <dd><%= booking.attendees %> orang</dd>
+
+        <dt>Keperluan</dt>
+        <dd><%= booking.purpose %></dd>
+
+        <dt>Pemohon</dt>
+        <dd><%= booking.user_name %> <span class="muted">· <%= booking.user_email %></span></dd>
+
+        <% if (booking.decision_note) { %>
+          <dt>Catatan pengelola</dt>
+          <dd><div class="note-box"><%= booking.decision_note %></div></dd>
+        <% } %>
+      </dl>
+
+      <% if (user.role === 'mahasiswa' && booking.user_id === user.id && (booking.status === 'pending' || booking.status === 'approved')) { %>
+        <div class="actions">
+          <% if (booking.status === 'pending') { %>
+            <a class="btn" href="/bookings/<%= booking.id %>/edit">Ubah pengajuan</a>
+          <% } %>
+          <form method="post" action="/bookings/<%= booking.id %>/cancel" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="danger-outline">Batalkan reservasi</button>
+          </form>
+        </div>
+      <% } %>
+    </section>
+
+    <% if (user.role === 'pengelola' && booking.status === 'pending') { %>
+      <section class="card <%= conflicts.length ? 'warn' : '' %>">
+        <h2>Keputusan pengelola</h2>
+
+        <% if (conflicts.length) { %>
+          <div class="flash warn" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <div>
+              <strong>Perhatian: jadwal bentrok!</strong> Slot ini sudah memiliki reservasi disetujui:
+              <% conflicts.forEach((c, idx) => { %><%= idx > 0 ? ', ' : ' ' %><%= c.start_time %>–<%= c.end_time %> (<%= c.user_name %>)<% }) %>.
+              <% if (alternatives.length) { %>
+                <div class="small">Ruang alternatif kosong: <strong><%= alternatives.map(a => a.name).join(', ') %></strong>.</div>
+              <% } %>
+            </div>
+          </div>
+        <% } %>
+
+        <form method="post" action="/bookings/<%= booking.id %>/decision">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label class="field">Catatan pengelola (wajib jika menolak)
+            <textarea name="note" rows="2" maxlength="200" placeholder="Contoh: Silakan gunakan ruang sesuai jadwal, atau jelaskan alasan penolakan..."><%= note %></textarea>
+            <% if (errors.note) { %><span class="err"><%= errors.note %></span><% } %>
+          </label>
+          <div class="form-actions">
+            <button type="submit" name="decision" value="approve" class="ok">Setujui reservasi</button>
+            <button type="submit" name="decision" value="reject" class="danger">Tolak reservasi</button>
+          </div>
+        </form>
+      </section>
+    <% } %>
+  </div>
+
+  <aside class="card">
+    <h2>Riwayat aktivitas</h2>
+    <p class="small muted">Jejak audit setiap perubahan status reservasi.</p>
+    <ol class="timeline">
+      <% logs.forEach(l => { %>
+        <li class="act-<%= l.action %>">
+          <div class="tl-head">
+            <span class="tl-action"><%= actionLabel(l.action) %></span>
+            <span class="tl-time"><%= formatDateTime(l.created_at) %></span>
+          </div>
+          <div class="tl-actor">Oleh: <%= l.actor_name %></div>
+          <% if (l.note) { %>
+            <div class="tl-note"><%= l.note %></div>
+          <% } %>
+        </li>
+      <% }) %>
+    </ol>
+  </aside>
+</div>
+
+<p><a class="btn btn-ghost" href="/bookings">Kembali ke daftar reservasi</a></p>
+<%- include('../partials/footer') %>

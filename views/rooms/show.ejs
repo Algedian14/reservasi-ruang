@@ -1,0 +1,103 @@
+<%- include('../partials/header') %>
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/rooms">Ruang</a>
+  <span aria-hidden="true">/</span>
+  <span><%= room.name %></span>
+</nav>
+
+<div class="page-head">
+  <div>
+    <h1><%= room.name %></h1>
+    <p class="subtitle"><%= room.location %> · Kapasitas <strong><%= room.capacity %> orang</strong></p>
+    <% const facs = splitFacilities(room.facilities); %>
+    <% if (facs.length) { %>
+      <div class="chips">
+        <% facs.forEach(f => { %><span class="chip"><%= f %></span><% }) %>
+      </div>
+    <% } %>
+  </div>
+  <div class="room-card-actions">
+    <% if (room.active) { %>
+      <span class="badge active">Aktif</span>
+    <% } else { %>
+      <span class="badge inactive">Nonaktif</span>
+    <% } %>
+    <% if (user.role === 'mahasiswa' && room.active) { %>
+      <a class="btn" href="/bookings/new?room_id=<%= room.id %>&amp;date=<%= date >= today && date <= maxDate ? date : today %>">Ajukan ruang ini</a>
+    <% } else if (user.role === 'pengelola') { %>
+      <a class="btn btn-ghost" href="/rooms/<%= room.id %>/edit">Ubah ruang</a>
+    <% } %>
+  </div>
+</div>
+
+<section class="card">
+  <div class="date-toolbar">
+    <form method="get" action="/rooms/<%= room.id %>" class="date-form">
+      <label class="field">Lihat jadwal tanggal
+        <input type="date" name="date" value="<%= date %>">
+      </label>
+      <button type="submit">Tampilkan</button>
+    </form>
+
+    <div class="quick-dates" aria-label="Pilih tanggal cepat">
+      <a class="btn btn-sm <%= date === today ? '' : 'btn-ghost' %>" href="/rooms/<%= room.id %>?date=<%= today %>">Hari ini</a>
+      <a class="btn btn-sm <%= date === tomorrow ? '' : 'btn-ghost' %>" href="/rooms/<%= room.id %>?date=<%= tomorrow %>">Besok</a>
+    </div>
+  </div>
+
+  <h2>Ketersediaan slot pada <%= formatDate(date) %></h2>
+  <p class="small muted">
+    Jam operasional <%= rules.OPEN_TIME %>–<%= rules.CLOSE_TIME %>.
+    Hanya reservasi <strong>disetujui</strong> yang menutup jadwal<% if (pendingCount > 0) { %> · saat ini ada <strong><%= pendingCount %> pengajuan menunggu</strong> pada tanggal ini<% } %>.
+    <% if (user.role === 'mahasiswa' && room.active) { %> Klik slot hijau untuk mengisi form reservasi otomatis (durasi awal 1 jam).<% } %>
+  </p>
+
+  <div class="legend" aria-label="Keterangan warna slot">
+    <span class="legend-item"><span class="swatch free"></span> Tersedia</span>
+    <span class="legend-item"><span class="swatch busy"></span> Terisi (disetujui)</span>
+    <span class="legend-item"><span class="swatch pending"></span> Ada menunggu (masih bisa diajukan)</span>
+    <span class="legend-item"><span class="swatch past"></span> Waktu lewat / di luar batas</span>
+  </div>
+
+  <div class="slots-grid">
+    <% slots.forEach(s => { %>
+      <% if (s.state === 'busy') { %>
+        <div class="slot busy">
+          <strong><%= s.start %>–<%= s.end %></strong>
+          <span>Terisi</span>
+        </div>
+      <% } else if (s.isPast || !s.bookable) { %>
+        <div class="slot past">
+          <strong><%= s.start %>–<%= s.end %></strong>
+          <span><%= s.isPast ? 'Lewat' : 'Di luar batas' %></span>
+        </div>
+      <% } else if (user.role === 'mahasiswa' && room.active) { %>
+        <a class="slot <%= s.state %>" href="/bookings/new?<%= new URLSearchParams({ room_id: room.id, date, start_time: s.start, end_time: s.defaultEnd }).toString() %>">
+          <strong><%= s.start %>–<%= s.end %></strong>
+          <span><%= s.state === 'pending' ? s.pendingCount + ' menunggu' : 'Tersedia' %></span>
+        </a>
+      <% } else { %>
+        <div class="slot <%= s.state %>">
+          <strong><%= s.start %>–<%= s.end %></strong>
+          <span><%= s.state === 'pending' ? s.pendingCount + ' menunggu' : 'Tersedia' %></span>
+        </div>
+      <% } %>
+    <% }) %>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Daftar jadwal disetujui (<%= formatDate(date) %>)</h2>
+  <% if (!busy.length) { %>
+    <p class="muted">Belum ada reservasi yang disetujui pada tanggal ini. Ruang bebas digunakan selama jam operasional.</p>
+  <% } else { %>
+    <ul class="info-list">
+      <% busy.forEach(b => { %>
+        <li><strong><%= b.start_time %> – <%= b.end_time %></strong> <span class="badge approved no-dot">Disetujui</span></li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<p><a class="btn btn-ghost" href="/rooms">Kembali ke daftar ruang</a></p>
+<%- include('../partials/footer') %>

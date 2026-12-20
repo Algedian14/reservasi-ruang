@@ -1,0 +1,77 @@
+<%- include('partials/header') %>
+<div class="auth-shell">
+  <section class="auth-hero">
+    <div>
+      <span class="hero-kicker">Akun Mahasiswa</span>
+      <h1>Buat akun untuk mulai mengajukan reservasi.</h1>
+      <p class="lead">Pendaftaran mandiri otomatis mendapatkan peran <strong>mahasiswa</strong>. Akun pengelola hanya dibuat oleh administrator sistem.</p>
+
+      <ol class="hero-steps">
+        <li>
+          <span class="step-num">1</span>
+          <div>
+            <strong>Isi Data Diri</strong>
+            <span>Gunakan nama lengkap dan alamat email yang aktif.</span>
+          </div>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <div>
+            <strong>Kata Sandi Aman</strong>
+            <span>Minimal 8 karakter dengan kombinasi huruf dan angka.</span>
+          </div>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <div>
+            <strong>Langsung Pesan Ruang</strong>
+            <span>Masuk dan lihat ketersediaan semua ruang aktif kampus.</span>
+          </div>
+        </li>
+      </ol>
+    </div>
+
+    <div class="hero-stats">
+      <div>
+        <strong>Otomatis</strong>
+        <span>Role mahasiswa aktif</span>
+      </div>
+      <div>
+        <strong>Terlindungi</strong>
+        <span>Hash kata sandi &amp; CSRF</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="auth-card">
+    <h2>Daftar akun baru</h2>
+    <p class="auth-sub">Lengkapi formulir berikut untuk membuat akun mahasiswa.</p>
+
+    <form method="post" action="/register">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label class="field">Nama lengkap
+        <input type="text" name="name" value="<%= values.name || '' %>" placeholder="Contoh: Budi Santoso" required maxlength="80" autocomplete="name">
+        <% if (errors.name) { %><span class="err"><%= errors.name %></span><% } %>
+      </label>
+      <label class="field">Email
+        <input type="email" name="email" value="<%= values.email || '' %>" placeholder="nama@example.test" required maxlength="120" autocomplete="email">
+        <% if (errors.email) { %><span class="err"><%= errors.email %></span><% } %>
+      </label>
+      <label class="field">Kata sandi
+        <input type="password" name="password" placeholder="Minimal 8 karakter (huruf & angka)" required minlength="8" autocomplete="new-password">
+        <span class="field-hint">Wajib mengandung minimal satu huruf dan satu angka.</span>
+        <% if (errors.password) { %><span class="err"><%= errors.password %></span><% } %>
+      </label>
+      <label class="field">Ulangi kata sandi
+        <input type="password" name="password_confirm" placeholder="Ketik ulang kata sandi" required minlength="8" autocomplete="new-password">
+        <% if (errors.password_confirm) { %><span class="err"><%= errors.password_confirm %></span><% } %>
+      </label>
+      <button type="submit" class="btn-block">Daftar sebagai mahasiswa</button>
+    </form>
+
+    <div class="auth-footer">
+      Sudah punya akun? <a href="/login">Masuk di sini</a>
+    </div>
+  </section>
+</div>
+<%- include('partials/footer') %>
